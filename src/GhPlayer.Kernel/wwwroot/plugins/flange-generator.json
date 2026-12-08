@@ -1,0 +1,33 @@
+{
+  "id": "flange-generator",
+  "name": "硬模法蘭邊與定位榫生成器",
+  "assemblyFile": "FlangeGenerator.dll",
+  "entryType": "FlangeGenerator.FlangeGeneratorPlugin",
+  "description": "P0 stub：參數驅動示意盒。後續接 g3Sharp 真法蘭／定位榫。",
+  "parameters": [
+    {
+      "id": "flangeWidth",
+      "label": "法蘭寬度",
+      "type": "Number",
+      "min": 0.5,
+      "max": 8,
+      "step": 0.1,
+      "default": 2
+    },
+    {
+      "id": "flangeThickness",
+      "label": "法蘭厚度",
+      "type": "Number",
+      "min": 0.2,
+      "max": 4,
+      "step": 0.1,
+      "default": 1
+    },
+    {
+      "id": "enableDovetail",
+      "label": "定位榫",
+      "type": "Boolean",
+      "defaultBool": true
+    }
+  ]
+}

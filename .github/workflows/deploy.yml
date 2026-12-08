@@ -1,0 +1,61 @@
+name: Deploy GH Player to Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Publish Kernel
+        run: |
+          dotnet publish src/GhPlayer.Kernel/GhPlayer.Kernel.csproj -c Release -o /tmp/ghplayer-pub
+          SITE=/tmp/ghplayer-site
+          rm -rf "$SITE"
+          # publish 輸出可能把 wwwroot 攤平或保留子目錄，統一收成 site/
+          if [ -f /tmp/ghplayer-pub/wwwroot/index.html ]; then
+            cp -a /tmp/ghplayer-pub/wwwroot/. "$SITE"/
+          else
+            mkdir -p "$SITE"
+            cp -a /tmp/ghplayer-pub/. "$SITE"/
+          fi
+          sed -i 's|<base href="/" />|<base href="/GithubGH/" />|' "$SITE/index.html"
+          mkdir -p "$SITE/plugins"
+          dotnet build src/Plugins/FlangeGenerator/FlangeGenerator.csproj -c Release
+          cp src/Plugins/FlangeGenerator/bin/Release/net8.0/FlangeGenerator.dll "$SITE/plugins/"
+          cp src/GhPlayer.Kernel/wwwroot/plugins/manifest.json "$SITE/plugins/"
+          cp src/GhPlayer.Kernel/wwwroot/plugins/flange-generator.json "$SITE/plugins/"
+          cp "$SITE/index.html" "$SITE/404.html"
+          echo "$SITE" > /tmp/site_path.txt
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: /tmp/ghplayer-site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/GhPlayer.Contracts/GhPlayer.Contracts.csproj" />
+    <Project Path="src/GhPlayer.Kernel/GhPlayer.Kernel.csproj" />
+  </Folder>
+  <Folder Name="/src/Plugins/">
+    <Project Path="src/Plugins/FlangeGenerator/FlangeGenerator.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,179 @@
+﻿@page "/"
+@using GhPlayer.Contracts
+@using GhPlayer.Kernel.Services
+@inject PluginHost Plugins
+@inject ThreeViewport Viewport
+@implements IAsyncDisposable
+
+<PageTitle>GH Player</PageTitle>
+
+<div class="shell">
+  <aside class="panel">
+    <header class="brand">
+      <div class="title">Yijia <span>GH Player</span></div>
+      <div class="sub">瀏覽器端幾何微核心 · P0</div>
+    </header>
+
+    <label class="field">
+      <span>模組</span>
+      <select @bind="_selectedId" @bind:after="OnPluginChanged">
+        @if (_catalog is not null)
+        {
+          @foreach (var p in _catalog.Plugins)
+          {
+            <option value="@p.Id">@p.Name</option>
+          }
+        }
+      </select>
+    </label>
+
+    @if (_manifest is not null)
+    {
+      <p class="desc">@_manifest.Description</p>
+
+      <div class="params">
+        @foreach (var p in _manifest.Parameters)
+        {
+          <div class="field" @key="p.Id">
+            <span>@p.Label</span>
+            @if (p.Type == ParameterKind.Number)
+            {
+              <input type="range"
+                     min="@(p.Min ?? 0)" max="@(p.Max ?? 10)" step="@(p.Step ?? 0.1)"
+                     value="@GetNumber(p.Id, p.Default ?? 1)"
+                     @oninput="e => SetNumber(p.Id, e)" />
+              <em>@GetNumber(p.Id, p.Default ?? 1).ToString("0.##")</em>
+            }
+            else if (p.Type == ParameterKind.Boolean)
+            {
+              <label class="check">
+                <input type="checkbox"
+                       checked="@GetBool(p.Id, p.DefaultBool ?? false)"
+                       @onchange="e => SetBool(p.Id, e)" />
+                啟用
+              </label>
+            }
+          </div>
+        }
+      </div>
+
+      <button class="btn" disabled="@_busy" @onclick="RunAsync">執行外掛</button>
+      <button class="btn ghost" disabled="@_busy" @onclick="ResetBoxAsync">重置示意盒</button>
+    }
+
+    @if (!string.IsNullOrEmpty(_status))
+    {
+      <div class="status">@_status</div>
+    }
+  </aside>
+
+  <main class="viewport-wrap">
+    <canvas id="gh-canvas"></canvas>
+  </main>
+</div>
+
+@code {
+    PluginCatalog? _catalog;
+    PluginManifest? _manifest;
+    string _selectedId = "flange-generator";
+    readonly Dictionary<string, object?> _values = new();
+    MeshBuffer? _input;
+    string _status = "";
+    bool _busy;
+    bool _booted;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || _booted) return;
+        _booted = true;
+        try
+        {
+            await Viewport.EnsureInitAsync("gh-canvas");
+            _catalog = await Plugins.LoadCatalogAsync();
+            if (_catalog.Plugins.Count > 0)
+            {
+                _selectedId = _catalog.Plugins[0].Id;
+                await OnPluginChanged();
+            }
+            _input = MeshBuffer.CreateBox(1f);
+            await Viewport.SetMeshAsync(_input);
+            _status = "就緒：選模組 → 調參數 → 執行";
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            _status = "啟動失敗：" + ex.Message;
+            StateHasChanged();
+        }
+    }
+
+    async Task OnPluginChanged()
+    {
+        if (_catalog is null) return;
+        _manifest = _catalog.Plugins.FirstOrDefault(p => p.Id == _selectedId);
+        _values.Clear();
+        if (_manifest is null) return;
+        foreach (var p in _manifest.Parameters)
+        {
+            if (p.Type == ParameterKind.Number)
+                _values[p.Id] = p.Default ?? 1;
+            else if (p.Type == ParameterKind.Boolean)
+                _values[p.Id] = p.DefaultBool ?? false;
+        }
+        await Plugins.ActivateAsync(_selectedId);
+        StateHasChanged();
+    }
+
+    double GetNumber(string id, double fallback) =>
+        _values.TryGetValue(id, out var v) && v is double d ? d : fallback;
+
+    bool GetBool(string id, bool fallback) =>
+        _values.TryGetValue(id, out var v) && v is bool b ? b : fallback;
+
+    void SetNumber(string id, ChangeEventArgs e)
+    {
+        if (double.TryParse(e.Value?.ToString(), out var d))
+        {
+            _values[id] = d;
+            StateHasChanged();
+        }
+    }
+
+    void SetBool(string id, ChangeEventArgs e)
+    {
+        _values[id] = e.Value is bool b && b || string.Equals(e.Value?.ToString(), "true", StringComparison.OrdinalIgnoreCase);
+        StateHasChanged();
+    }
+
+    async Task RunAsync()
+    {
+        if (Plugins.Active is null) return;
+        _busy = true;
+        _status = "運算中…";
+        StateHasChanged();
+        try
+        {
+            var result = Plugins.Active.Execute(_input, _values);
+            await Viewport.SetMeshAsync(result);
+            _status = $"完成：{result.Name} · V={result.VertexCount} T={result.TriangleCount}";
+        }
+        catch (Exception ex)
+        {
+            _status = "失敗：" + ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+            StateHasChanged();
+        }
+    }
+
+    async Task ResetBoxAsync()
+    {
+        _input = MeshBuffer.CreateBox(1f);
+        await Viewport.SetMeshAsync(_input);
+        _status = "已重置示意盒";
+    }
+
+    public async ValueTask DisposeAsync() => await Viewport.DisposeAsync();
+}
