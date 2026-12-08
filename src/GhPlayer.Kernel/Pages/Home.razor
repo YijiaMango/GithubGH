@@ -28,17 +28,14 @@
       </select>
     </label>
 
-    <div class="field">
-      <span>上傳模型（OBJ）</span>
-      <label class="upload-btn @(_uploadDrag ? "drag" : null)"
-             @ondragenter="OnUploadDrag"
-             @ondragover="OnUploadDrag"
-             @ondragleave="OnUploadDragLeave"
-             @ondrop="OnUploadDragLeave">
-        <InputFile class="upload-input" OnChange="OnFileAsync" accept=".obj,model/obj,text/plain" />
-        <span>拖曳或點擊上傳 OBJ</span>
-      </label>
-    </div>
+    <label class="upload-btn @(_uploadDrag ? "drag" : null)"
+           @ondragenter="OnUploadDrag"
+           @ondragover="OnUploadDrag"
+           @ondragleave="OnUploadDragLeave"
+           @ondrop="OnUploadDragLeave">
+      <InputFile class="upload-input" OnChange="OnFileAsync" accept=".obj,model/obj,text/plain" />
+      <span>上傳 OBJ</span>
+    </label>
 
     <label class="field">
       <span>顯示模式</span>
@@ -91,7 +88,6 @@
 
   <main id="gh-viewport" class="viewport-wrap @(_viewportDrag ? "drag" : null)">
     <canvas id="gh-canvas"></canvas>
-    <div class="drop-hint">拖曳 OBJ 到此</div>
   </main>
 </div>
 

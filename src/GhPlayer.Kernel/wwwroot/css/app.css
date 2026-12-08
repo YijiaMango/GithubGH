@@ -174,21 +174,6 @@ html, body, #app {
   outline: 2px dashed var(--spot);
   outline-offset: -10px;
 }
-.viewport-wrap .drop-hint {
-  pointer-events: none;
-  position: absolute;
-  inset: auto 0 1.1rem;
-  text-align: center;
-  color: var(--muted);
-  font-size: 0.72rem;
-  letter-spacing: 0.08em;
-  opacity: 0.55;
-}
-.viewport-wrap.drag .drop-hint {
-  opacity: 1;
-  color: var(--spot-soft);
-  font-weight: 700;
-}
 #gh-canvas {
   display: block;
   width: 100%;
