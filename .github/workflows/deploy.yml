@@ -1,4 +1,4 @@
-name: Deploy GH Player to Pages
+name: Deploy GithubGH to Pages
 
 on:
   push:

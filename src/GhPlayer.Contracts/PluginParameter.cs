@@ -37,6 +37,6 @@ public sealed class PluginManifest
 
 public sealed class PluginCatalog
 {
-    public string Title { get; set; } = "GH Player Plugins";
+    public string Title { get; set; } = "GithubGH Plugins";
     public List<PluginManifest> Plugins { get; set; } = new();
 }

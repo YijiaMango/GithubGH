@@ -1,9 +1,9 @@
-# GithubGH · GH Player
+# GithubGH
 
 瀏覽器端微核心：Blazor WASM + Three.js + JSON 參數表單 + C# 幾何外掛。  
 概念上是網頁版輕量 **Grasshopper Player**。
 
-Pages（啟用後）：https://yijiamango.github.io/GithubGH/
+Pages：https://yijiamango.github.io/GithubGH/
 
 ## 本機位置（重要）
 
