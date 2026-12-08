@@ -62,6 +62,7 @@
             </div>
           }
         </div>
+        <div class="faces">T=@_triCount</div>
       }
 
       @if (!string.IsNullOrEmpty(_error))
@@ -93,6 +94,7 @@
     string _displayMode = "both";
     readonly Dictionary<string, object?> _values = new();
     MeshBuffer? _input;
+    int _triCount;
     string _error = "";
     bool _booted;
     bool _uploadDrag;
@@ -228,9 +230,11 @@
         {
             var result = Plugins.Active.Execute(_input, _values);
             if (gen != _runGen) return;
-            await Viewport.SetMeshAsync(result);
+            _triCount = result.TriangleCount;
+            await Viewport.SetMeshAsync(result, keepCamera: true);
             if (gen != _runGen) return;
             await Viewport.SetDisplayModeAsync(_displayMode);
+            StateHasChanged();
         }
         catch (Exception ex)
         {

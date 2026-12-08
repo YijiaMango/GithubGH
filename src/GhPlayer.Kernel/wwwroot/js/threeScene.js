@@ -4,6 +4,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 let renderer, scene, camera, controls, mesh, wire, animId;
 let displayMode = 'both'; // solid | wire | both
 let lastGeo = null;
+let framed = false;
 
 export function init(canvasId) {
   const canvas = document.getElementById(canvasId);
@@ -35,7 +36,7 @@ export function init(canvasId) {
   window.addEventListener('resize', resize);
 }
 
-export function setMesh(positions, indices, normals) {
+export function setMesh(positions, indices, normals, keepCamera) {
   if (!scene) return;
   disposeMeshObjects();
 
@@ -51,10 +52,13 @@ export function setMesh(positions, indices, normals) {
   lastGeo = geo;
   rebuildDisplay();
 
-  const r = geo.boundingSphere?.radius || 1;
-  camera.position.set(r * 2.2, r * 1.4, r * 2.4);
-  controls.target.set(0, 0, 0);
-  controls.update();
+  if (!keepCamera || !framed) {
+    const r = geo.boundingSphere?.radius || 1;
+    camera.position.set(r * 2.2, r * 1.4, r * 2.4);
+    controls.target.set(0, 0, 0);
+    controls.update();
+    framed = true;
+  }
 }
 
 export function setDisplayMode(mode) {
@@ -88,13 +92,14 @@ function rebuildDisplay() {
   }
 
   if (showWire) {
-    const edges = new THREE.EdgesGeometry(lastGeo, 20);
+    // WireframeGeometry 才看得到細分／減面；EdgesGeometry 會吃掉共面邊
+    const edges = new THREE.WireframeGeometry(lastGeo);
     wire = new THREE.LineSegments(
       edges,
       new THREE.LineBasicMaterial({
-        color: displayMode === 'wire' ? 0xe8c078 : 0x2a2218,
+        color: displayMode === 'wire' ? 0xe8c078 : 0x1a1208,
         transparent: displayMode === 'both',
-        opacity: displayMode === 'both' ? 0.85 : 1
+        opacity: displayMode === 'both' ? 0.9 : 1
       })
     );
     scene.add(wire);
@@ -105,7 +110,6 @@ function disposeMeshObjects(disposeGeo = true) {
   if (mesh) {
     scene.remove(mesh);
     if (mesh.material) mesh.material.dispose();
-    // geometry shared via lastGeo — only dispose when replacing mesh data
     mesh = null;
   }
   if (wire) {
@@ -137,6 +141,7 @@ export function dispose() {
   disposeMeshObjects(true);
   if (renderer) renderer.dispose();
   renderer = scene = camera = controls = null;
+  framed = false;
 }
 
 function loop() {
