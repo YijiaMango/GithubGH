@@ -74,11 +74,15 @@ public static class MeshOps
         };
     }
 
-    /// <summary>依比例保留面數（頂點網格聚合）。ratio=1 不變，0.1 大幅減面。</summary>
+    /// <summary>依比例保留面數（體素聚合，二分搜 cell）。ratio=1 不變，0.1 大幅減面。</summary>
     public static MeshBuffer SimplifyByRatio(MeshBuffer src, double ratio)
     {
         ratio = Math.Clamp(ratio, 0.05, 1.0);
         if (ratio >= 0.999 || src.TriangleCount < 4)
+            return Clone(src);
+
+        var target = Math.Max(4, (int)Math.Round(src.TriangleCount * ratio));
+        if (target >= src.TriangleCount)
             return Clone(src);
 
         float minX = float.MaxValue, minY = float.MaxValue, minZ = float.MaxValue;
@@ -91,13 +95,40 @@ public static class MeshOps
             minZ = Math.Min(minZ, pos[i + 2]); maxZ = Math.Max(maxZ, pos[i + 2]);
         }
 
-        var dx = Math.Max(1e-6f, maxX - minX);
-        var dy = Math.Max(1e-6f, maxY - minY);
-        var dz = Math.Max(1e-6f, maxZ - minZ);
-        // 目標 cell 數約與 sqrt(面數*ratio) 成正比
-        var targetCells = Math.Max(2, (int)Math.Ceiling(Math.Sqrt(src.TriangleCount * ratio) * 1.8));
-        var cell = Math.Max(dx, Math.Max(dy, dz)) / targetCells;
+        var diag = Math.Max(maxX - minX, Math.Max(maxY - minY, maxZ - minZ));
+        if (diag < 1e-8f) return Clone(src);
 
+        // cell 越大 → 面越少。二分搜逼近 target。
+        float lo = diag / 512f;
+        float hi = diag * 1.05f;
+        MeshBuffer best = Clone(src);
+        var bestDiff = int.MaxValue;
+
+        for (var iter = 0; iter < 18; iter++)
+        {
+            var cell = (lo + hi) * 0.5f;
+            var cand = VoxelCluster(src, minX, minY, minZ, cell);
+            var diff = Math.Abs(cand.TriangleCount - target);
+            if (diff < bestDiff || (diff == bestDiff && cand.TriangleCount < best.TriangleCount))
+            {
+                best = cand;
+                bestDiff = diff;
+            }
+
+            if (cand.TriangleCount > target)
+                lo = cell; // 還太多面 → 加大 cell
+            else
+                hi = cell;
+        }
+
+        best.Name = src.Name + "+simp";
+        return best;
+    }
+
+    static MeshBuffer VoxelCluster(MeshBuffer src, float minX, float minY, float minZ, float cell)
+    {
+        cell = Math.Max(cell, 1e-8f);
+        var pos = src.Positions;
         var remap = new int[src.VertexCount];
         var clusters = new Dictionary<(int, int, int), int>();
         var newVerts = new List<(float x, float y, float z, int n)>();
@@ -107,10 +138,11 @@ public static class MeshOps
             var x = pos[i * 3];
             var y = pos[i * 3 + 1];
             var z = pos[i * 3 + 2];
-            var cx = (int)Math.Floor((x - minX) / cell);
-            var cy = (int)Math.Floor((y - minY) / cell);
-            var cz = (int)Math.Floor((z - minZ) / cell);
-            var key = (cx, cy, cz);
+            var key = (
+                (int)Math.Floor((x - minX) / cell),
+                (int)Math.Floor((y - minY) / cell),
+                (int)Math.Floor((z - minZ) / cell)
+            );
             if (!clusters.TryGetValue(key, out var nid))
             {
                 nid = newVerts.Count;
@@ -152,7 +184,7 @@ public static class MeshOps
         {
             Positions = outPos,
             Indices = outIdx.ToArray(),
-            Name = src.Name + "+simp"
+            Name = src.Name
         };
     }
 
