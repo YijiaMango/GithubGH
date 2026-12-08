@@ -118,7 +118,7 @@
         {
             await Viewport.EnsureInitAsync("gh-canvas");
             _self = DotNetObjectReference.Create(this);
-            _dropMod = await Js.InvokeAsync<IJSObjectReference>("import", "./js/objDrop.js");
+            _dropMod = await Js.InvokeAsync<IJSObjectReference>("import", "./js/objDrop.js?v=fbb48f2");
             await _dropMod.InvokeVoidAsync("bind", "gh-viewport", _self);
             _catalog = await Plugins.LoadCatalogAsync();
             if (_catalog.Plugins.Count > 0)

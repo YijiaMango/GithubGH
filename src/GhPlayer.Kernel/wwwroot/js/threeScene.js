@@ -88,7 +88,7 @@ function rebuildDisplay() {
   }
 
   if (showWire) {
-    const edges = new THREE.WireframeGeometry(lastGeo);
+    const edges = new THREE.EdgesGeometry(lastGeo, 20);
     wire = new THREE.LineSegments(
       edges,
       new THREE.LineBasicMaterial({
