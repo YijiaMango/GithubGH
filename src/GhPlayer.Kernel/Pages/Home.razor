@@ -66,9 +66,9 @@
       <button class="btn ghost" disabled="@_busy" @onclick="ResetDefaultAsync">還原</button>
     }
 
-    @if (!string.IsNullOrEmpty(_status))
+    @if (!string.IsNullOrEmpty(_error))
     {
-      <div class="status">@_status</div>
+      <div class="status">@_error</div>
     }
   </aside>
 
@@ -89,7 +89,7 @@
     string _displayMode = "solid";
     readonly Dictionary<string, object?> _values = new();
     MeshBuffer? _input;
-    string _status = "";
+    string _error = "";
     bool _busy;
     bool _booted;
     bool _uploadDrag;
@@ -118,7 +118,7 @@
         }
         catch (Exception ex)
         {
-            _status = ex.Message;
+            _error = ex.Message;
             StateHasChanged();
         }
     }
@@ -181,7 +181,7 @@
         }
         catch (Exception ex)
         {
-            _status = ex.Message;
+            _error = ex.Message;
             StateHasChanged();
         }
     }
@@ -202,18 +202,18 @@
         }
         catch (Exception ex)
         {
-            _status = ex.Message;
+            _error = ex.Message;
             StateHasChanged();
         }
     }
 
     async Task LoadObjAsync(byte[] bytes, string name)
     {
+        _error = "";
         _input = ObjMeshLoader.Parse(bytes);
         _input.Name = name;
         await Viewport.SetMeshAsync(_input);
         await Viewport.SetDisplayModeAsync(_displayMode);
-        _status = $"T={_input.TriangleCount}";
         StateHasChanged();
     }
 
@@ -221,17 +221,17 @@
     {
         if (Plugins.Active is null) return;
         _busy = true;
+        _error = "";
         StateHasChanged();
         try
         {
             var result = Plugins.Active.Execute(_input, _values);
             await Viewport.SetMeshAsync(result);
             await Viewport.SetDisplayModeAsync(_displayMode);
-            _status = $"T={result.TriangleCount}";
         }
         catch (Exception ex)
         {
-            _status = ex.Message;
+            _error = ex.Message;
         }
         finally
         {
@@ -242,10 +242,10 @@
 
     async Task ResetDefaultAsync()
     {
+        _error = "";
         _input = MeshOps.CreateSubdividedBox(1f, 2);
         await Viewport.SetMeshAsync(_input);
         await Viewport.SetDisplayModeAsync(_displayMode);
-        _status = $"T={_input.TriangleCount}";
     }
 
     async Task SetModeAsync(string mode)
