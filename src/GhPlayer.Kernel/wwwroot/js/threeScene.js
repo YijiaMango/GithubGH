@@ -23,9 +23,6 @@ export function init(canvasId) {
   sun.position.set(3, 5, 2);
   scene.add(sun);
 
-  const grid = new THREE.GridHelper(8, 16, 0x5a4a32, 0x2a241c);
-  scene.add(grid);
-
   controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true;
 
