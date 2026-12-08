@@ -3,11 +3,11 @@
   "name": "面數增減",
   "assemblyFile": "FaceCount.dll",
   "entryType": "FaceCount.FaceCountPlugin",
-  "description": "對上傳模型細分升面／聚合減面。無上傳時使用多細分方塊。",
+  "description": "",
   "parameters": [
     {
       "id": "subdivLevel",
-      "label": "細分等級（升面）",
+      "label": "升面",
       "type": "Number",
       "min": 0,
       "max": 3,
@@ -16,7 +16,7 @@
     },
     {
       "id": "keepRatio",
-      "label": "保留面數比例（減面）",
+      "label": "減面",
       "type": "Number",
       "min": 0.1,
       "max": 1,

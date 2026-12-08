@@ -2,7 +2,6 @@ using GhPlayer.Contracts;
 
 namespace FaceCount;
 
-/// <summary>上傳模型增減面數：細分升面、聚合減面。</summary>
 public sealed class FaceCountPlugin : IGeometryPlugin
 {
     public string Id => "face-count";

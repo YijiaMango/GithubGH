@@ -53,11 +53,12 @@ html, body, #app {
   font-size: 0.8rem;
   color: var(--muted);
 }
-.field select,
 .field input[type="range"] {
   width: 100%;
 }
+.plugin-select,
 .field select {
+  width: 100%;
   background: #12100e;
   color: var(--ink);
   border: 1px solid var(--line);

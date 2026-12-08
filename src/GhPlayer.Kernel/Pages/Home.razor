@@ -15,18 +15,15 @@
       <div class="title">Yijia <span>GithubGH</span></div>
     </header>
 
-    <label class="field">
-      <span>模組</span>
-      <select @bind="_selectedId" @bind:after="OnPluginChanged">
-        @if (_catalog is not null)
+    <select class="plugin-select" @bind="_selectedId" @bind:after="OnPluginChanged">
+      @if (_catalog is not null)
+      {
+        @foreach (var p in _catalog.Plugins)
         {
-          @foreach (var p in _catalog.Plugins)
-          {
-            <option value="@p.Id">@p.Name</option>
-          }
+          <option value="@p.Id">@p.Name</option>
         }
-      </select>
-    </label>
+      }
+    </select>
 
     <label class="upload-btn @(_uploadDrag ? "drag" : null)"
            @ondragenter="OnUploadDrag"
@@ -43,9 +40,9 @@
         @foreach (var p in _manifest.Parameters)
         {
           <div class="field" @key="p.Id">
-            <span>@p.Label</span>
             @if (p.Type == ParameterKind.Number)
             {
+              <span>@p.Label</span>
               <input type="range"
                      min="@(p.Min ?? 0)" max="@(p.Max ?? 10)" step="@(p.Step ?? 0.1)"
                      value="@GetNumber(p.Id, p.Default ?? 1)"
@@ -58,15 +55,15 @@
                 <input type="checkbox"
                        checked="@GetBool(p.Id, p.DefaultBool ?? false)"
                        @onchange="e => SetBool(p.Id, e)" />
-                啟用
+                @p.Label
               </label>
             }
           </div>
         }
       </div>
 
-      <button class="btn" disabled="@_busy" @onclick="RunAsync">執行外掛</button>
-      <button class="btn ghost" disabled="@_busy" @onclick="ResetDefaultAsync">還原多細分方塊</button>
+      <button class="btn" disabled="@_busy" @onclick="RunAsync">執行</button>
+      <button class="btn ghost" disabled="@_busy" @onclick="ResetDefaultAsync">還原</button>
     }
 
     @if (!string.IsNullOrEmpty(_status))
@@ -118,12 +115,10 @@
             }
             await ResetDefaultAsync();
             await RunAsync();
-            _status = $"預設多細分方塊 · T={_input?.TriangleCount}";
-            StateHasChanged();
         }
         catch (Exception ex)
         {
-            _status = "啟動失敗：" + ex.Message;
+            _status = ex.Message;
             StateHasChanged();
         }
     }
@@ -186,7 +181,7 @@
         }
         catch (Exception ex)
         {
-            _status = "上傳失敗：" + ex.Message;
+            _status = ex.Message;
             StateHasChanged();
         }
     }
@@ -207,7 +202,7 @@
         }
         catch (Exception ex)
         {
-            _status = "上傳失敗：" + ex.Message;
+            _status = ex.Message;
             StateHasChanged();
         }
     }
@@ -215,9 +210,10 @@
     async Task LoadObjAsync(byte[] bytes, string name)
     {
         _input = ObjMeshLoader.Parse(bytes);
+        _input.Name = name;
         await Viewport.SetMeshAsync(_input);
         await Viewport.SetDisplayModeAsync(_displayMode);
-        _status = $"已載入 {name} · V={_input.VertexCount} T={_input.TriangleCount}";
+        _status = $"T={_input.TriangleCount}";
         StateHasChanged();
     }
 
@@ -225,17 +221,17 @@
     {
         if (Plugins.Active is null) return;
         _busy = true;
-        _status = "運算中…";
         StateHasChanged();
         try
         {
             var result = Plugins.Active.Execute(_input, _values);
             await Viewport.SetMeshAsync(result);
-            _status = $"完成：{result.Name} · V={result.VertexCount} T={result.TriangleCount}";
+            await Viewport.SetDisplayModeAsync(_displayMode);
+            _status = $"T={result.TriangleCount}";
         }
         catch (Exception ex)
         {
-            _status = "失敗：" + ex.Message;
+            _status = ex.Message;
         }
         finally
         {
@@ -249,7 +245,7 @@
         _input = MeshOps.CreateSubdividedBox(1f, 2);
         await Viewport.SetMeshAsync(_input);
         await Viewport.SetDisplayModeAsync(_displayMode);
-        _status = $"多細分方塊 · T={_input.TriangleCount}";
+        _status = $"T={_input.TriangleCount}";
     }
 
     async Task SetModeAsync(string mode)
