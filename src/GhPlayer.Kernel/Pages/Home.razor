@@ -37,15 +37,6 @@
       <span>上傳 OBJ</span>
     </label>
 
-    <label class="field">
-      <span>顯示模式</span>
-      <div class="mode-row">
-        <button type="button" class="chip @(_displayMode == "solid" ? "on" : null)" @onclick='() => SetModeAsync("solid")'>彩現</button>
-        <button type="button" class="chip @(_displayMode == "wire" ? "on" : null)" @onclick='() => SetModeAsync("wire")'>框線</button>
-        <button type="button" class="chip @(_displayMode == "both" ? "on" : null)" @onclick='() => SetModeAsync("both")'>彩現+框線</button>
-      </div>
-    </label>
-
     @if (_manifest is not null)
     {
       <p class="desc">@_manifest.Description</p>
@@ -87,6 +78,11 @@
   </aside>
 
   <main id="gh-viewport" class="viewport-wrap @(_viewportDrag ? "drag" : null)">
+    <div class="mode-bar">
+      <button type="button" class="chip @(_displayMode == "solid" ? "on" : null)" @onclick='() => SetModeAsync("solid")'>彩現</button>
+      <button type="button" class="chip @(_displayMode == "wire" ? "on" : null)" @onclick='() => SetModeAsync("wire")'>框線</button>
+      <button type="button" class="chip @(_displayMode == "both" ? "on" : null)" @onclick='() => SetModeAsync("both")'>彩現+框線</button>
+    </div>
     <canvas id="gh-canvas"></canvas>
   </main>
 </div>

@@ -120,24 +120,33 @@ html, body, #app {
   height: 100%;
 }
 
-.mode-row {
+.mode-bar {
+  position: absolute;
+  top: 0.85rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
   display: flex;
-  flex-wrap: wrap;
   gap: 0.35rem;
+  padding: 0.3rem;
+  border-radius: 9999px;
+  background: rgba(18, 16, 14, 0.72);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(8px);
 }
 .chip {
-  border: 1px solid var(--line);
-  background: #12100e;
+  border: 1px solid transparent;
+  background: transparent;
   color: var(--muted);
   border-radius: 9999px;
-  padding: 0.35rem 0.65rem;
+  padding: 0.4rem 0.75rem;
   font-size: 0.72rem;
   cursor: pointer;
 }
 .chip.on {
   border-color: var(--spot);
   color: var(--ink);
-  background: rgba(212, 161, 74, 0.18);
+  background: rgba(212, 161, 74, 0.22);
 }
 
 .btn {
