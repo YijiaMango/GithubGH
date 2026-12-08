@@ -37,6 +37,11 @@ jobs:
             cp -a /tmp/ghplayer-pub/. "$SITE"/
           fi
           sed -i 's|<base href="/" />|<base href="/GithubGH/" />|' "$SITE/index.html"
+          sed -i "s|__BUILD__|${GITHUB_SHA::7}|g" "$SITE/index.html"
+          # 避免瀏覽器死守舊 blazor.boot.json
+          if [ -f "$SITE/_framework/blazor.boot.json" ]; then
+            cp "$SITE/_framework/blazor.boot.json" "$SITE/_framework/blazor.boot.json.bak"
+          fi
           mkdir -p "$SITE/plugins"
           dotnet build src/Plugins/FlangeGenerator/FlangeGenerator.csproj -c Release
           dotnet build src/Plugins/FaceCount/FaceCount.csproj -c Release
