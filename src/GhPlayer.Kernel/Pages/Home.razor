@@ -11,65 +11,69 @@
 
 <div class="shell">
   <aside class="panel">
-    <header class="brand">
-      <div class="title">Yijia <span>GithubGH</span></div>
-    </header>
+    <div class="panel-body">
+      <header class="brand">
+        <div class="title">Yijia <span>GithubGH</span></div>
+      </header>
 
-    <select class="plugin-select" @bind="_selectedId" @bind:after="OnPluginChanged">
-      @if (_catalog is not null)
+      <select class="plugin-select" @bind="_selectedId" @bind:after="OnPluginChanged">
+        @if (_catalog is not null)
+        {
+          @foreach (var p in _catalog.Plugins)
+          {
+            <option value="@p.Id">@p.Name</option>
+          }
+        }
+      </select>
+
+      <label class="upload-btn @(_uploadDrag ? "drag" : null)"
+             @ondragenter="OnUploadDrag"
+             @ondragover="OnUploadDrag"
+             @ondragleave="OnUploadDragLeave"
+             @ondrop="OnUploadDragLeave">
+        <InputFile class="upload-input" OnChange="OnFileAsync" accept=".obj,model/obj,text/plain" />
+        <span>上傳 OBJ</span>
+      </label>
+
+      @if (_manifest is not null)
       {
-        @foreach (var p in _catalog.Plugins)
-        {
-          <option value="@p.Id">@p.Name</option>
-        }
+        <div class="params">
+          @foreach (var p in _manifest.Parameters)
+          {
+            <div class="field" @key="p.Id">
+              @if (p.Type == ParameterKind.Number)
+              {
+                <span>@p.Label</span>
+                <input type="range"
+                       min="@(p.Min ?? 0)" max="@(p.Max ?? 10)" step="@(p.Step ?? 0.1)"
+                       value="@GetNumber(p.Id, p.Default ?? 1)"
+                       @oninput="e => SetNumber(p.Id, e)" />
+                <em>@GetNumber(p.Id, p.Default ?? 1).ToString("0.##")</em>
+              }
+              else if (p.Type == ParameterKind.Boolean)
+              {
+                <label class="check">
+                  <input type="checkbox"
+                         checked="@GetBool(p.Id, p.DefaultBool ?? false)"
+                         @onchange="e => SetBool(p.Id, e)" />
+                  @p.Label
+                </label>
+              }
+            </div>
+          }
+        </div>
       }
-    </select>
 
-    <label class="upload-btn @(_uploadDrag ? "drag" : null)"
-           @ondragenter="OnUploadDrag"
-           @ondragover="OnUploadDrag"
-           @ondragleave="OnUploadDragLeave"
-           @ondrop="OnUploadDragLeave">
-      <InputFile class="upload-input" OnChange="OnFileAsync" accept=".obj,model/obj,text/plain" />
-      <span>上傳 OBJ</span>
-    </label>
+      @if (!string.IsNullOrEmpty(_error))
+      {
+        <div class="status">@_error</div>
+      }
+    </div>
 
-    @if (_manifest is not null)
-    {
-      <div class="params">
-        @foreach (var p in _manifest.Parameters)
-        {
-          <div class="field" @key="p.Id">
-            @if (p.Type == ParameterKind.Number)
-            {
-              <span>@p.Label</span>
-              <input type="range"
-                     min="@(p.Min ?? 0)" max="@(p.Max ?? 10)" step="@(p.Step ?? 0.1)"
-                     value="@GetNumber(p.Id, p.Default ?? 1)"
-                     @oninput="e => SetNumber(p.Id, e)" />
-              <em>@GetNumber(p.Id, p.Default ?? 1).ToString("0.##")</em>
-            }
-            else if (p.Type == ParameterKind.Boolean)
-            {
-              <label class="check">
-                <input type="checkbox"
-                       checked="@GetBool(p.Id, p.DefaultBool ?? false)"
-                       @onchange="e => SetBool(p.Id, e)" />
-                @p.Label
-              </label>
-            }
-          </div>
-        }
-      </div>
-
-      <button class="btn" disabled="@_busy" @onclick="RunAsync">執行</button>
-      <button class="btn ghost" disabled="@_busy" @onclick="ResetDefaultAsync">還原</button>
-    }
-
-    @if (!string.IsNullOrEmpty(_error))
-    {
-      <div class="status">@_error</div>
-    }
+    <div class="panel-foot">
+      <button class="btn" @onclick="RunAsync">執行</button>
+      <button class="btn ghost" @onclick="ResetDefaultAsync">還原</button>
+    </div>
   </aside>
 
   <main id="gh-viewport" class="viewport-wrap @(_viewportDrag ? "drag" : null)">
@@ -90,10 +94,10 @@
     readonly Dictionary<string, object?> _values = new();
     MeshBuffer? _input;
     string _error = "";
-    bool _busy;
     bool _booted;
     bool _uploadDrag;
     bool _viewportDrag;
+    int _runGen;
     DotNetObjectReference<Home>? _self;
     IJSObjectReference? _dropMod;
 
@@ -114,7 +118,6 @@
                 await OnPluginChanged();
             }
             await ResetDefaultAsync();
-            await RunAsync();
         }
         catch (Exception ex)
         {
@@ -137,7 +140,8 @@
                 _values[p.Id] = p.DefaultBool ?? false;
         }
         await Plugins.ActivateAsync(_selectedId);
-        StateHasChanged();
+        if (_input is not null) await RunAsync();
+        else StateHasChanged();
     }
 
     double GetNumber(string id, double fallback) =>
@@ -146,19 +150,19 @@
     bool GetBool(string id, bool fallback) =>
         _values.TryGetValue(id, out var v) && v is bool b ? b : fallback;
 
-    void SetNumber(string id, ChangeEventArgs e)
+    async Task SetNumber(string id, ChangeEventArgs e)
     {
-        if (double.TryParse(e.Value?.ToString(), out var d))
-        {
-            _values[id] = d;
-            StateHasChanged();
-        }
+        if (!double.TryParse(e.Value?.ToString(), out var d)) return;
+        _values[id] = d;
+        StateHasChanged();
+        await RunAsync();
     }
 
-    void SetBool(string id, ChangeEventArgs e)
+    async Task SetBool(string id, ChangeEventArgs e)
     {
         _values[id] = e.Value is bool b && b || string.Equals(e.Value?.ToString(), "true", StringComparison.OrdinalIgnoreCase);
         StateHasChanged();
+        await RunAsync();
     }
 
     void OnUploadDrag(DragEventArgs e)
@@ -212,30 +216,26 @@
         _error = "";
         _input = ObjMeshLoader.Parse(bytes);
         _input.Name = name;
-        await Viewport.SetMeshAsync(_input);
-        await Viewport.SetDisplayModeAsync(_displayMode);
-        StateHasChanged();
+        await RunAsync();
     }
 
     async Task RunAsync()
     {
-        if (Plugins.Active is null) return;
-        _busy = true;
+        if (Plugins.Active is null || _input is null) return;
+        var gen = ++_runGen;
         _error = "";
-        StateHasChanged();
         try
         {
             var result = Plugins.Active.Execute(_input, _values);
+            if (gen != _runGen) return;
             await Viewport.SetMeshAsync(result);
+            if (gen != _runGen) return;
             await Viewport.SetDisplayModeAsync(_displayMode);
         }
         catch (Exception ex)
         {
+            if (gen != _runGen) return;
             _error = ex.Message;
-        }
-        finally
-        {
-            _busy = false;
             StateHasChanged();
         }
     }
@@ -243,9 +243,19 @@
     async Task ResetDefaultAsync()
     {
         _error = "";
+        if (_manifest is not null)
+        {
+            foreach (var p in _manifest.Parameters)
+            {
+                if (p.Type == ParameterKind.Number)
+                    _values[p.Id] = p.Default ?? 1;
+                else if (p.Type == ParameterKind.Boolean)
+                    _values[p.Id] = p.DefaultBool ?? false;
+            }
+        }
         _input = MeshOps.CreateSubdividedBox(1f, 2);
-        await Viewport.SetMeshAsync(_input);
-        await Viewport.SetDisplayModeAsync(_displayMode);
+        StateHasChanged();
+        await RunAsync();
     }
 
     async Task SetModeAsync(string mode)
