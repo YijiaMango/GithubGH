@@ -11,7 +11,7 @@ public sealed class ThreeViewport(IJSRuntime js) : IAsyncDisposable
     public async Task EnsureInitAsync(string canvasId)
     {
         if (_ready) return;
-        _mod = await js.InvokeAsync<IJSObjectReference>("import", "./js/threeScene.js?v=18997e1");
+        _mod = await js.InvokeAsync<IJSObjectReference>("import", "./js/threeScene.js?v=dbcd560");
         await _mod.InvokeVoidAsync("init", canvasId);
         _ready = true;
     }

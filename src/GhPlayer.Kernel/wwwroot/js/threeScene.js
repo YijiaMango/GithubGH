@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 let renderer, scene, camera, controls, mesh, wire, animId;
-let displayMode = 'solid'; // solid | wire | both
+let displayMode = 'both'; // solid | wire | both
 let lastGeo = null;
 
 export function init(canvasId) {
