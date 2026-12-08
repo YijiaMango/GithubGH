@@ -98,27 +98,33 @@ public static class MeshOps
         var diag = Math.Max(maxX - minX, Math.Max(maxY - minY, maxZ - minZ));
         if (diag < 1e-8f) return Clone(src);
 
-        // cell 越大 → 面越少。二分搜逼近 target。
+        // cell 越大 → 面越少。掃一輪 + 二分，優先選 ≤ target 且最接近者。
+        MeshBuffer best = Clone(src);
+
+        bool Better(MeshBuffer a, MeshBuffer b)
+        {
+            var aOk = a.TriangleCount <= target;
+            var bOk = b.TriangleCount <= target;
+            if (aOk != bOk) return aOk;
+            if (aOk) return a.TriangleCount >= b.TriangleCount;
+            return a.TriangleCount <= b.TriangleCount;
+        }
+
+        for (var div = 2; div <= 64; div++)
+        {
+            var cand = VoxelCluster(src, minX, minY, minZ, diag / div);
+            if (Better(cand, best)) best = cand;
+        }
+
         float lo = diag / 512f;
         float hi = diag * 1.05f;
-        MeshBuffer best = Clone(src);
-        var bestDiff = int.MaxValue;
-
-        for (var iter = 0; iter < 18; iter++)
+        for (var iter = 0; iter < 16; iter++)
         {
             var cell = (lo + hi) * 0.5f;
             var cand = VoxelCluster(src, minX, minY, minZ, cell);
-            var diff = Math.Abs(cand.TriangleCount - target);
-            if (diff < bestDiff || (diff == bestDiff && cand.TriangleCount < best.TriangleCount))
-            {
-                best = cand;
-                bestDiff = diff;
-            }
-
-            if (cand.TriangleCount > target)
-                lo = cell; // 還太多面 → 加大 cell
-            else
-                hi = cell;
+            if (Better(cand, best)) best = cand;
+            if (cand.TriangleCount > target) lo = cell;
+            else hi = cell;
         }
 
         best.Name = src.Name + "+simp";
