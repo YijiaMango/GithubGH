@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-let renderer, scene, camera, controls, mesh, animId;
+let renderer, scene, camera, controls, mesh, wire, animId;
+let displayMode = 'solid'; // solid | wire | both
+let lastGeo = null;
 
 export function init(canvasId) {
   const canvas = document.getElementById(canvasId);
@@ -27,12 +29,9 @@ export function init(canvasId) {
   controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true;
 
-  const box = new THREE.Mesh(
-    new THREE.BoxGeometry(1, 1, 1),
-    new THREE.MeshStandardMaterial({ color: 0xd4a14a, metalness: 0.15, roughness: 0.55 })
-  );
-  mesh = box;
-  scene.add(mesh);
+  const box = new THREE.BoxGeometry(1, 1, 1);
+  lastGeo = box;
+  rebuildDisplay();
 
   resize();
   loop();
@@ -41,11 +40,7 @@ export function init(canvasId) {
 
 export function setMesh(positions, indices, normals) {
   if (!scene) return;
-  if (mesh) {
-    scene.remove(mesh);
-    mesh.geometry.dispose();
-    if (mesh.material) mesh.material.dispose();
-  }
+  disposeMeshObjects();
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
@@ -56,23 +51,76 @@ export function setMesh(positions, indices, normals) {
     geo.computeVertexNormals();
   }
   geo.computeBoundingSphere();
-
-  mesh = new THREE.Mesh(
-    geo,
-    new THREE.MeshStandardMaterial({
-      color: 0xe8c078,
-      metalness: 0.12,
-      roughness: 0.5,
-      flatShading: true,
-      side: THREE.DoubleSide
-    })
-  );
-  scene.add(mesh);
+  lastGeo = geo;
+  rebuildDisplay();
 
   const r = geo.boundingSphere?.radius || 1;
   camera.position.set(r * 2.2, r * 1.4, r * 2.4);
   controls.target.set(0, 0, 0);
   controls.update();
+}
+
+export function setDisplayMode(mode) {
+  if (mode !== 'solid' && mode !== 'wire' && mode !== 'both') return;
+  displayMode = mode;
+  rebuildDisplay();
+}
+
+function rebuildDisplay() {
+  if (!scene || !lastGeo) return;
+  disposeMeshObjects(false);
+
+  const showSolid = displayMode === 'solid' || displayMode === 'both';
+  const showWire = displayMode === 'wire' || displayMode === 'both';
+
+  if (showSolid) {
+    mesh = new THREE.Mesh(
+      lastGeo,
+      new THREE.MeshStandardMaterial({
+        color: 0xe8c078,
+        metalness: 0.12,
+        roughness: 0.5,
+        flatShading: true,
+        side: THREE.DoubleSide,
+        polygonOffset: true,
+        polygonOffsetFactor: 1,
+        polygonOffsetUnits: 1
+      })
+    );
+    scene.add(mesh);
+  }
+
+  if (showWire) {
+    const edges = new THREE.WireframeGeometry(lastGeo);
+    wire = new THREE.LineSegments(
+      edges,
+      new THREE.LineBasicMaterial({
+        color: displayMode === 'wire' ? 0xe8c078 : 0x2a2218,
+        transparent: displayMode === 'both',
+        opacity: displayMode === 'both' ? 0.85 : 1
+      })
+    );
+    scene.add(wire);
+  }
+}
+
+function disposeMeshObjects(disposeGeo = true) {
+  if (mesh) {
+    scene.remove(mesh);
+    if (mesh.material) mesh.material.dispose();
+    // geometry shared via lastGeo — only dispose when replacing mesh data
+    mesh = null;
+  }
+  if (wire) {
+    scene.remove(wire);
+    wire.geometry.dispose();
+    wire.material.dispose();
+    wire = null;
+  }
+  if (disposeGeo && lastGeo) {
+    lastGeo.dispose();
+    lastGeo = null;
+  }
 }
 
 export function resize() {
@@ -89,12 +137,9 @@ export function resize() {
 export function dispose() {
   if (animId) cancelAnimationFrame(animId);
   window.removeEventListener('resize', resize);
-  if (mesh) {
-    mesh.geometry.dispose();
-    mesh.material.dispose();
-  }
+  disposeMeshObjects(true);
   if (renderer) renderer.dispose();
-  renderer = scene = camera = controls = mesh = null;
+  renderer = scene = camera = controls = null;
 }
 
 function loop() {

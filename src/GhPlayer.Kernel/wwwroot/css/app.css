@@ -89,6 +89,26 @@ html, body, #app {
   color: var(--ink);
 }
 
+.mode-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.chip {
+  border: 1px solid var(--line);
+  background: #12100e;
+  color: var(--muted);
+  border-radius: 9999px;
+  padding: 0.35rem 0.65rem;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+.chip.on {
+  border-color: var(--spot);
+  color: var(--ink);
+  background: rgba(212, 161, 74, 0.18);
+}
+
 .btn {
   border: none;
   border-radius: 9999px;

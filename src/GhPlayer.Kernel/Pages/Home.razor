@@ -32,6 +32,15 @@
       <InputFile OnChange="OnFileAsync" accept=".obj,model/obj,text/plain" />
     </label>
 
+    <label class="field">
+      <span>顯示模式</span>
+      <div class="mode-row">
+        <button type="button" class="chip @(_displayMode == "solid" ? "on" : null)" @onclick='() => SetModeAsync("solid")'>彩現</button>
+        <button type="button" class="chip @(_displayMode == "wire" ? "on" : null)" @onclick='() => SetModeAsync("wire")'>框線</button>
+        <button type="button" class="chip @(_displayMode == "both" ? "on" : null)" @onclick='() => SetModeAsync("both")'>彩現+框線</button>
+      </div>
+    </label>
+
     @if (_manifest is not null)
     {
       <p class="desc">@_manifest.Description</p>
@@ -81,6 +90,7 @@
     PluginCatalog? _catalog;
     PluginManifest? _manifest;
     string _selectedId = "face-count";
+    string _displayMode = "solid";
     readonly Dictionary<string, object?> _values = new();
     MeshBuffer? _input;
     string _status = "";
@@ -197,7 +207,15 @@
     {
         _input = MeshOps.CreateSubdividedBox(1f, 2);
         await Viewport.SetMeshAsync(_input);
+        await Viewport.SetDisplayModeAsync(_displayMode);
         _status = $"多細分方塊 · T={_input.TriangleCount}";
+    }
+
+    async Task SetModeAsync(string mode)
+    {
+        _displayMode = mode;
+        await Viewport.SetDisplayModeAsync(mode);
+        StateHasChanged();
     }
 
     public async ValueTask DisposeAsync() => await Viewport.DisposeAsync();

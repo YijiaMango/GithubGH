@@ -22,6 +22,12 @@ public sealed class ThreeViewport(IJSRuntime js) : IAsyncDisposable
         await _mod.InvokeVoidAsync("setMesh", mesh.Positions, mesh.Indices, mesh.Normals);
     }
 
+    public async Task SetDisplayModeAsync(string mode)
+    {
+        if (_mod is null) return;
+        await _mod.InvokeVoidAsync("setDisplayMode", mode);
+    }
+
     public async Task ResizeAsync()
     {
         if (_mod is null) return;
