@@ -4,6 +4,7 @@
     <Project Path="src/GhPlayer.Kernel/GhPlayer.Kernel.csproj" />
   </Folder>
   <Folder Name="/src/Plugins/">
+    <Project Path="src/Plugins/FaceCount/FaceCount.csproj" />
     <Project Path="src/Plugins/FlangeGenerator/FlangeGenerator.csproj" />
   </Folder>
 </Solution>

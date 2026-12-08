@@ -39,9 +39,11 @@ jobs:
           sed -i 's|<base href="/" />|<base href="/GithubGH/" />|' "$SITE/index.html"
           mkdir -p "$SITE/plugins"
           dotnet build src/Plugins/FlangeGenerator/FlangeGenerator.csproj -c Release
+          dotnet build src/Plugins/FaceCount/FaceCount.csproj -c Release
           cp src/Plugins/FlangeGenerator/bin/Release/net8.0/FlangeGenerator.dll "$SITE/plugins/"
+          cp src/Plugins/FaceCount/bin/Release/net8.0/FaceCount.dll "$SITE/plugins/"
           cp src/GhPlayer.Kernel/wwwroot/plugins/manifest.json "$SITE/plugins/"
-          cp src/GhPlayer.Kernel/wwwroot/plugins/flange-generator.json "$SITE/plugins/"
+          cp src/GhPlayer.Kernel/wwwroot/plugins/*.json "$SITE/plugins/"
           cp "$SITE/index.html" "$SITE/404.html"
           echo "$SITE" > /tmp/site_path.txt
 

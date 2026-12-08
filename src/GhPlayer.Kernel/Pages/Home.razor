@@ -27,6 +27,11 @@
       </select>
     </label>
 
+    <label class="field">
+      <span>上傳模型（OBJ）</span>
+      <InputFile OnChange="OnFileAsync" accept=".obj,model/obj,text/plain" />
+    </label>
+
     @if (_manifest is not null)
     {
       <p class="desc">@_manifest.Description</p>
@@ -58,7 +63,7 @@
       </div>
 
       <button class="btn" disabled="@_busy" @onclick="RunAsync">執行外掛</button>
-      <button class="btn ghost" disabled="@_busy" @onclick="ResetBoxAsync">重置示意盒</button>
+      <button class="btn ghost" disabled="@_busy" @onclick="ResetDefaultAsync">還原多細分方塊</button>
     }
 
     @if (!string.IsNullOrEmpty(_status))
@@ -75,7 +80,7 @@
 @code {
     PluginCatalog? _catalog;
     PluginManifest? _manifest;
-    string _selectedId = "flange-generator";
+    string _selectedId = "face-count";
     readonly Dictionary<string, object?> _values = new();
     MeshBuffer? _input;
     string _status = "";
@@ -95,9 +100,9 @@
                 _selectedId = _catalog.Plugins[0].Id;
                 await OnPluginChanged();
             }
-            _input = MeshBuffer.CreateBox(1f);
-            await Viewport.SetMeshAsync(_input);
-            _status = "就緒：選模組 → 調參數 → 執行";
+            await ResetDefaultAsync();
+            await RunAsync();
+            _status = $"預設多細分方塊 · T={_input?.TriangleCount}";
             StateHasChanged();
         }
         catch (Exception ex)
@@ -145,6 +150,26 @@
         StateHasChanged();
     }
 
+    async Task OnFileAsync(InputFileChangeEventArgs e)
+    {
+        try
+        {
+            var file = e.File;
+            await using var stream = file.OpenReadStream(maxAllowedSize: 32 * 1024 * 1024);
+            using var ms = new MemoryStream();
+            await stream.CopyToAsync(ms);
+            _input = ObjMeshLoader.Parse(ms.ToArray());
+            await Viewport.SetMeshAsync(_input);
+            _status = $"已載入 {file.Name} · V={_input.VertexCount} T={_input.TriangleCount}";
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            _status = "上傳失敗：" + ex.Message;
+            StateHasChanged();
+        }
+    }
+
     async Task RunAsync()
     {
         if (Plugins.Active is null) return;
@@ -168,11 +193,11 @@
         }
     }
 
-    async Task ResetBoxAsync()
+    async Task ResetDefaultAsync()
     {
-        _input = MeshBuffer.CreateBox(1f);
+        _input = MeshOps.CreateSubdividedBox(1f, 2);
         await Viewport.SetMeshAsync(_input);
-        _status = "已重置示意盒";
+        _status = $"多細分方塊 · T={_input.TriangleCount}";
     }
 
     public async ValueTask DisposeAsync() => await Viewport.DisposeAsync();
